@@ -1,0 +1,162 @@
+<div class="dispatch-panel">
+  <!-- Header -->
+  <div class="panel-header">
+    <div class="panel-title">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="title-icon">
+        <path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/>
+      </svg>
+      <span>Centro de Despacho</span>
+    </div>
+  </div>
+
+  <!-- Pending Packages -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">
+        <span class="section-dot" style="background: #f59e0b;"></span>
+        Paquetes Pendientes
+      </div>
+      <span class="section-count">{{ pendingPackages().length }}</span>
+    </div>
+
+    <div
+      cdkDropList
+      id="pending-packages"
+      [cdkDropListData]="pendingPackages()"
+      [cdkDropListConnectedTo]="vehicleDropListIds()"
+      (cdkDropListDropped)="onPackageReturnedToPending($event)"
+      class="package-list"
+    >
+      @for (pkg of pendingPackages(); track pkg.id) {
+        <div
+          cdkDrag
+          [cdkDragData]="pkg.id"
+          class="package-card"
+        >
+          <div class="package-drag-handle" cdkDragHandle>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="drag-icon">
+              <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+              <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+              <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+            </svg>
+          </div>
+          <div class="package-info">
+            <div class="package-label">{{ pkg.label }}</div>
+            <div class="package-desc">{{ pkg.description }}</div>
+            <div class="package-meta">
+              <span class="package-weight">{{ pkg.weight }} kg</span>
+              <span class="package-address">{{ pkg.destinationAddress }}</span>
+            </div>
+          </div>
+          <div class="package-status-badge" [style.background]="getStatusColor(pkg.status) + '20'" [style.color]="getStatusColor(pkg.status)">
+            {{ pkg.status }}
+          </div>
+        </div>
+      }
+
+      @if (pendingPackages().length === 0) {
+        <div class="empty-state">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="empty-icon">
+            <path d="M20 6 9 17l-5-5"/>
+          </svg>
+          <span>Todos los paquetes asignados</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Vehicles -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">
+        <span class="section-dot" style="background: #10b981;"></span>
+        Vehículos
+      </div>
+      <span class="section-count">{{ vehicles().length }}</span>
+    </div>
+
+    <div class="vehicle-list">
+      @for (vehicle of vehicles(); track vehicle.id) {
+        <div class="vehicle-card" [class.vehicle-active]="vehicle.status !== 'IDLE'">
+          <div class="vehicle-header" (click)="toggleVehicle(vehicle.id)">
+            <div class="vehicle-color-bar" [style.background]="vehicle.color"></div>
+            <div class="vehicle-info">
+              <div class="vehicle-plate">{{ vehicle.plate }}</div>
+              <div class="vehicle-driver">{{ vehicle.driverName }}</div>
+            </div>
+            <div class="vehicle-status">
+              <span class="status-dot" [style.background]="getVehicleStatusColor(vehicle.status)"></span>
+              <span class="status-text" [style.color]="getVehicleStatusColor(vehicle.status)">
+                {{ getVehicleStatusLabel(vehicle.status) }}
+              </span>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              class="expand-icon" [class.expanded]="expandedVehicle() === vehicle.id">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </div>
+
+          @if (expandedVehicle() === vehicle.id) {
+            <div class="vehicle-drop-zone">
+              <div
+                cdkDropList
+                [id]="'vehicle-' + vehicle.id"
+                [cdkDropListData]="getPackagesForVehicle(vehicle.id)"
+                [cdkDropListConnectedTo]="['pending-packages']"
+                (cdkDropListDropped)="onPackageDroppedOnVehicle($event, vehicle.id)"
+                class="drop-area"
+              >
+                @for (pkg of getPackagesForVehicle(vehicle.id); track pkg.id) {
+                  <div
+                    cdkDrag
+                    [cdkDragData]="pkg.id"
+                    class="assigned-package"
+                  >
+                    <div class="assigned-pkg-info">
+                      <span class="assigned-pkg-label">📦 {{ pkg.label }}</span>
+                      <span class="assigned-pkg-desc">{{ pkg.description }}</span>
+                    </div>
+                    <span class="assigned-pkg-weight">{{ pkg.weight }} kg</span>
+                  </div>
+                }
+
+                @if (getPackagesForVehicle(vehicle.id).length === 0) {
+                  <div class="drop-placeholder">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="drop-icon">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="7 10 12 15 17 10"/>
+                      <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>Arrastra paquetes aquí</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Delivered -->
+  @if (deliveredPackages().length > 0) {
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">
+          <span class="section-dot" style="background: #3b82f6;"></span>
+          Entregados
+        </div>
+        <span class="section-count delivered-count">{{ deliveredPackages().length }}</span>
+      </div>
+      <div class="delivered-list">
+        @for (pkg of deliveredPackages(); track pkg.id) {
+          <div class="delivered-item">
+            <span class="delivered-check">✓</span>
+            <span class="delivered-label">{{ pkg.label }}</span>
+            <span class="delivered-desc">{{ pkg.description }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
